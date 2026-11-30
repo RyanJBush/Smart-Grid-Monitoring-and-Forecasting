@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "feeder": "F19",
+  "seed": 19019,
+  "start": "2025-01-01T00:00:00Z",
+  "heldout_start": "2025-01-02T00:00:00Z",
+  "end_exclusive": "2025-01-04T00:00:00Z",
+  "step_seconds": 300,
+  "fresh_seconds_inclusive": 600,
+  "low_v": 225,
+  "high_v": 245,
+  "forecast_seconds": 3600,
+  "season_seconds": 86400,
+  "arrival_order": "arrival UTC, then 1-based input line; consume all arrivals through tick",
+  "identity": "F19:YYYYMMDDTHHMMZ on UTC lattice; first valid payload wins; transport time excluded from payload equality",
+  "validation": "event <= arrival; finite numeric load in [0,10000] and voltage in [0,500]; reject booleans",
+  "detector": "strictly outside inclusive limits; hold same-direction episode through unknown ticks; fresh normal closes; opposite direction ends and opens on same tick",
+  "monitoring": "five minutes per fresh held-out decision tick, including carried samples",
+  "scoring": "hourly targets in half-open heldout window; method issue and individually scorable counts / scheduled targets; paired MAE and RMSE on intersection with clean actual",
+  "matching": "chronological episode openings in heldout, match earliest unused same-direction label containing opening in [start,end); delay = opening minus label start"
+}

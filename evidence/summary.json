@@ -1,0 +1,62 @@
+{
+  "events": {
+    "detected": {
+      "V01": {
+        "delay_seconds": 300,
+        "episode": 1735805100
+      },
+      "V03": {
+        "delay_seconds": 0,
+        "episode": 1735917000
+      }
+    },
+    "missed": [
+      "V02"
+    ],
+    "unmatched": [
+      1735876800
+    ]
+  },
+  "forecasts": {
+    "daily": {
+      "excluded_by_pair": 1,
+      "exclusions": {
+        "lag unavailable at issue": 1
+      },
+      "issued": 47,
+      "mae_kw": 10.130434782608695,
+      "paired": 46,
+      "rmse_kw": 12.120769095988129,
+      "scheduled": 48,
+      "scored": 47
+    },
+    "persistence": {
+      "excluded_by_pair": 1,
+      "exclusions": {
+        "stale telemetry": 1
+      },
+      "issued": 47,
+      "mae_kw": 23.102173913043476,
+      "paired": 46,
+      "rmse_kw": 25.357997623595214,
+      "scheduled": 48,
+      "scored": 47
+    }
+  },
+  "telemetry": {
+    "heldout_seconds": 172800,
+    "missing_current_slot": 13,
+    "monitored_seconds": 170400,
+    "receipts": {
+      "accepted": 563,
+      "conflict": 1,
+      "duplicate": 1,
+      "invalid": 1,
+      "late": 1
+    },
+    "ticks": {
+      "fresh": 568,
+      "stale": 8
+    }
+  }
+}

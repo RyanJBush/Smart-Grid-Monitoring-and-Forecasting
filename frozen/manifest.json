@@ -1,0 +1,14 @@
+{
+  "contract_version": 1,
+  "rows": {
+    "actuals.jsonl": 864,
+    "labels.jsonl": 3,
+    "stream.jsonl": 855
+  },
+  "sha256": {
+    "actuals.jsonl": "1d97c006b7f2ef96bf5276716afbb50c13e1ff41c24a004a3524da173e1822ce",
+    "contract.json": "4f768728f881e9e401c5d0ffd0266c40852953783321575d04c63be6b83419c8",
+    "labels.jsonl": "5b78dc4b4231bdd07d861ae72becbe4d8f16ef4ac1004b8a1a03866562873d7c",
+    "stream.jsonl": "11e0b77d731909b92d3a7ec8c04dc97759a27a40a7789f3a63a5036326654ab9"
+  }
+}
