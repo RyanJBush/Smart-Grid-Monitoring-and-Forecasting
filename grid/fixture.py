@@ -33,8 +33,8 @@ HOUR = CONTRACT["forecast_seconds"]
 DAY = CONTRACT["season_seconds"]
 
 
-def event_id(t):
-    return "F19:" + datetime.fromtimestamp(t, timezone.utc).strftime("%Y%m%dT%H%MZ")
+def event_id(t, feeder="F19"):
+    return feeder + ":" + datetime.fromtimestamp(t, timezone.utc).strftime("%Y%m%dT%H%MZ")
 
 
 def encoded(obj):
@@ -45,8 +45,11 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def locked():
-    return json.loads((FROZEN / "manifest.json").read_bytes())
+FEEDERS = {"F19": "manifest.json", "F20": "f20-manifest.json"}
+
+
+def locked(feeder="F19"):
+    return json.loads((FROZEN / FEEDERS[feeder]).read_bytes())
 
 
 def verified(path, manifest):
@@ -60,19 +63,28 @@ def check_contract(manifest):
     verified(FROZEN / "contract.json", manifest)
 
 
-def fixture_rows():
-    rng = random.Random(CONTRACT["seed"])
+def fixture_rows(feeder="F19"):
+    commercial = feeder == "F20"
+    rng = random.Random(CONTRACT["seed"] + int(commercial))
     # Slot offsets from midnight on Jan 2. All ranges are half-open.
     events = [("V01", 96, 100, "low"), ("V02", 143, 146, "high"),
               ("V03", 288 + 182, 288 + 189, "high")]
+    if commercial:
+        events = [("V01", 59, 67, "low"), ("V02", 287, 295, "high"), ("V03", 503, 510, "high")]
+        gaps = [(57, 66), (140, 144), (285, 301), (505, 509)]
+    else:
+        gaps = [(141, 148), (288+184, 288+189)]
     labels = [dict(label=name, start=stamp(SPLIT + a*STEP), end=stamp(SPLIT + b*STEP),
                    direction=side) for name, a, b, side in events]
     stream, actual = [], []
     for t in range(START, END, STEP):
         slot = (t - SPLIT) // STEP
         phase = ((t - START) // STEP) % 288
-        load = round(540 + 1.9 * (144 - abs(phase - 144)) + rng.randint(-12, 12)
-                     + 7 * ((t - START) // DAY), 1)
+        if commercial:
+            load = 300 + 240 * (84 <= phase < 216) + (144 - abs(phase - 144)) / 3
+        else:
+            load = 540 + 1.9 * (144 - abs(phase - 144))
+        load = round(load + rng.randint(-12, 12) + 7 * ((t - START) // DAY), 1)
         voltage = 235 + rng.randint(-2, 2)
         for _, a, b, side in events:
             if a <= slot < b:
@@ -80,10 +92,12 @@ def fixture_rows():
         if slot == 288 + 48:
             voltage = 247  # benign synthetic excursion outside the limit
         actual.append(dict(event_time=stamp(t), load_kw=load, voltage_v=voltage))
-        if 141 <= slot < 148 or 288+184 <= slot < 288+189:
+        if any(start <= slot < end for start, end in gaps):
             continue
-        payload = dict(event_id=event_id(t), event_time=stamp(t), load_kw=load, voltage_v=voltage)
+        payload = dict(event_id=event_id(t, feeder), event_time=stamp(t), load_kw=load, voltage_v=voltage)
         delay = 900 if slot == 96 else 0
+        if commercial and slot == 144:
+            delay = 65 * 60
         delivery = dict(arrival_time=stamp(t+delay), reading=payload)
         stream.append(delivery)
         if slot == 63:
@@ -94,9 +108,9 @@ def fixture_rows():
     return {"stream.jsonl": stream, "actuals.jsonl": actual, "labels.jsonl": labels}
 
 
-def generate(folder):
-    files = fixture_rows()
-    manifest = locked()
+def generate(folder, feeder="F19"):
+    files = fixture_rows(feeder)
+    manifest = locked(feeder)
     check_contract(manifest)
     folder.mkdir(parents=True, exist_ok=True)
     for name, rows in files.items():

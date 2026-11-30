@@ -86,14 +86,14 @@ def card(label,value):
     return f"<dl><dt>{escape(label)}</dt><dd>{escape(str(value))}</dd></dl>"
 
 
-def report(summary, data):
+def report(summary, data, feeder="F19"):
     ticks, forecasts = data["ticks"], summary["forecasts"]
     latest = ticks[-1]
     counts = summary["telemetry"]
     labels, matched = data["labels"], summary["events"]["detected"]
     pieces = [f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>F19 · Feeder replay</title>
-<style>{STYLE}</style></head><body><header><div><p class="meta">Feeder F19 &nbsp; / &nbsp; Synthetic replay</p>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{feeder} · Feeder replay</title>
+<style>{STYLE}</style></head><body><header><div><p class="meta">Feeder {feeder} &nbsp; / &nbsp; Synthetic replay</p>
 <h1>Smart grid monitoring</h1><p>Held-out operations from {time(SPLIT)} to {time(END)} (exclusive) · 2025 · UTC</p>
 </div></header><nav aria-label="Report sections"><div><a href="#telemetry">Telemetry</a>
 <a href="#forecasts">Load forecasts</a><a href="#episodes">Voltage episodes</a></div></nav><main>
