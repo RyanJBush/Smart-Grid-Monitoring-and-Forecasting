@@ -46,7 +46,7 @@ def deliveries(data):
     return sorted(result, key=lambda item: item[:2])
 
 
-def validate(reading, arrival):
+def validate(reading, arrival, feeder="F19"):
     if not isinstance(reading, dict) or set(reading) != {"event_id","event_time","load_kw","voltage_v"}:
         raise ValueError("invalid reading fields")
     t = epoch(reading["event_time"])
@@ -54,7 +54,7 @@ def validate(reading, arrival):
         raise ValueError("event outside fixture lattice")
     if t > arrival:
         raise ValueError("event after receipt")
-    if event_id(t) != reading["event_id"]:
+    if event_id(t, feeder) != reading["event_id"]:
         raise ValueError("event ID mismatch")
     for field, maximum in (("load_kw", 10000), ("voltage_v", 500)):
         value = reading[field]
@@ -63,11 +63,11 @@ def validate(reading, arrival):
     return (reading["event_id"], t, arrival, reading["load_kw"], reading["voltage_v"])
 
 
-def ingest(db, delivery):
+def ingest(db, delivery, feeder="F19"):
     arrival, line, reading = delivery
     source = reason = None
     try:
-        row = validate(reading, arrival)
+        row = validate(reading, arrival, feeder)
     except ValueError as exc:
         status, reason = "invalid", str(exc)
     else:
@@ -136,8 +136,8 @@ def decide(db, t):
         forecast(db, t, sample, quality)
 
 
-def replay(db, folder, before_commit=None, until=END):
-    manifest = locked()
+def replay(db, folder, before_commit=None, until=END, *, feeder="F19"):
+    manifest = locked(feeder)
     check_contract(manifest)
     records = deliveries(verified(folder / "stream.jsonl", manifest))
     identity = sha(encoded(manifest))
@@ -154,7 +154,7 @@ def replay(db, folder, before_commit=None, until=END):
             if t >= min(until, END):
                 return
             while cursor < len(records) and records[cursor][0] <= t:
-                ingest(db, records[cursor])
+                ingest(db, records[cursor], feeder)
                 cursor += 1
             decide(db, t)
             db.execute("UPDATE progress SET next_tick=?,cursor=?", (t+STEP, cursor))

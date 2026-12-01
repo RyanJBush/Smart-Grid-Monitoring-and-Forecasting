@@ -33,6 +33,35 @@ class FrozenRelease(unittest.TestCase):
         with closing(connect(cls.clean)) as db:
             replay(db,cls.folder)
 
+    def test_second_feeder_delayed_reading_only_informs_later_decisions(self):
+        folder = self.root/"commercial"
+        generate(folder, "F20")
+        noon = SPLIT + 12*HOUR
+        path = self.root/"f20.sqlite"
+        def issue(db):
+            return [tuple(r) for r in db.execute(
+                "SELECT p.*,o.id,o.event,o.arrival,o.load,o.voltage FROM predictions p "
+                "LEFT JOIN observations o ON o.id=p.source WHERE issue=? ORDER BY method", (noon,))]
+        with closing(connect(path)) as db:
+            replay(db, folder, until=noon+STEP, feeder="F20")
+            before = issue(db)
+            self.assertEqual(len(before), 2)
+            self.assertIsNone(db.execute("SELECT id FROM observations WHERE event=?", (noon,)).fetchone())
+            self.assertEqual(db.execute("SELECT quality FROM ticks WHERE time=?", (noon,)).fetchone()[0], "stale")
+        with closing(connect(path)) as db:
+            replay(db, folder, feeder="F20")
+            self.assertEqual(issue(db), before)
+            later = db.execute(
+                "SELECT o.event,o.arrival,p.value,o.load FROM predictions p JOIN observations o ON p.source=o.id "
+                "WHERE p.issue=? AND p.method='daily'", (noon+DAY-HOUR,)).fetchone()
+            self.assertEqual(tuple(later)[:2], (noon, noon+65*60))
+            self.assertEqual(later["value"], later["load"])
+            summary, detail = evaluate(db, folder, "F20")
+            self.assertTrue(any(ep["ended"] is not None for ep in detail["episodes"]))
+            self.assertGreater(summary["telemetry"]["ticks"]["stale"], 0)
+            with self.assertRaises(ValueError):
+                replay(db, self.folder)
+
     def test_process_death_rollback_resume_and_repeat(self):
         path = self.root/"recovered.sqlite"
         # The batch at this hour contains an observation, forecast AND alert opening.

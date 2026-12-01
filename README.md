@@ -4,6 +4,31 @@
 
 [Open the saved operator report](evidence/report.html) · [Metrics JSON](evidence/summary.json) · [SQLite decision ledger](evidence/replay.sqlite)
 
+## Two-feeder replay
+
+F19 has a gradual midday load peak. F20 adds a daytime commercial operating block, longer telemetry gaps and a noon reading delayed by 65 minutes. Each feeder has its own observations, forecasts, input references, event IDs and checkpoint. Reopening a ledger with the other feeder's verified fixture fails the identity check.
+
+| Feeder | Method | Issued and scorable / 48 | Common targets | MAE kW | RMSE kW |
+|---|---|---:|---:|---:|---:|
+| F19 | daily | 47/48 | 46 | 10.13 | 12.12 |
+| F19 | persistence | 47/48 | 46 | 23.10 | 25.36 |
+| F20 | daily | 47/48 | 43 | 11.28 | 13.41 |
+| F20 | persistence | 44/48 | 43 | 30.59 | 72.93 |
+
+Both feeders detected two of three held-out voltage events and each had one unmatched opening. F20 recorded 26 stale ticks. Its first low event opened 35 minutes after onset, at the first eligible reading, and closed at the next normal reading. Its second event fell inside a gap. On F20, the late Jan 2 noon reading supplied the next day's 11:00 daily forecast. A checkpoint/restart test compared the earlier noon forecasts and their joined input rows before and after the receipt. Both rows remained identical.
+
+The [v2 protocol](frozen/fleet-v2.md) fixes the input conditions, scoring and event matching. The [F20 aggregate evidence](evidence/f20-summary.json) complements the original F19 release. Run the four commands for each feeder, giving each its own directory. For example:
+
+```shell
+python -m grid generate --feeder F20 --fixture run/F20/fixture
+python -m grid replay --feeder F20 --fixture run/F20/fixture --db run/F20/replay.sqlite
+python -m grid score --feeder F20 --fixture run/F20/fixture --db run/F20/replay.sqlite
+python -m grid report --feeder F20 --fixture run/F20/fixture --db run/F20/replay.sqlite --out run/F20/report.html
+python -m unittest discover -v
+```
+
+Use F19 in the same commands to reproduce the original result. Timing and load profiles here are simulated.
+
 ## Run it
 
 Use a local checkout, open a shell in the directory containing this README, and run these commands. Python 3.13 with its standard-library SQLite module is sufficient. There are no packages to install, API keys, or services to configure.

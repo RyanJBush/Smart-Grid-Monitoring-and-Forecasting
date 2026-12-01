@@ -56,8 +56,8 @@ def rows(db, sql, params=()):
     return [dict(row) for row in db.execute(sql, params)]
 
 
-def evaluate(db, folder):
-    manifest = locked()
+def evaluate(db, folder, feeder="F19"):
+    manifest = locked(feeder)
     check_contract(manifest)
     state = db.execute("SELECT * FROM progress").fetchone()
     if (state is None or state["identity"] != sha(encoded(manifest)) or state["next_tick"] != END

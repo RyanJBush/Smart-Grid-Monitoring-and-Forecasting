@@ -1,0 +1,15 @@
+{
+  "contract_version": 1,
+  "feeder": "F20",
+  "rows": {
+    "actuals.jsonl": 864,
+    "labels.jsonl": 3,
+    "stream.jsonl": 831
+  },
+  "sha256": {
+    "actuals.jsonl": "64b16046cfcc5738165cb3f193ef6b6f95fcab855b8152e29fa06a65523b13da",
+    "contract.json": "4f768728f881e9e401c5d0ffd0266c40852953783321575d04c63be6b83419c8",
+    "labels.jsonl": "c9ff3a1a69916dab50d5f27e316457b43ded4303a1e61e641542e946db7c3f53",
+    "stream.jsonl": "6f76b664c61041c5fab4ff2f3cc65382ff134fc9d7a4dada510d810a189c7fed"
+  }
+}
